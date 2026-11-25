@@ -1,0 +1,5 @@
+- insert:
+    - id: pghd-main
+      name: "@xyb-community/pghd-workbench"
+      config:
+        root: !!js dshHomePath('pghd')
