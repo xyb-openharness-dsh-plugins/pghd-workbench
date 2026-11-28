@@ -1,5 +1,5 @@
 /**
- * DSH Desktop 插件服务端入口（原发性生长激素缺乏症 MLD · 小苗宝 PghdPal · 罕见病 #49）。
+ * DSH Desktop 插件服务端入口（原发性生长激素缺乏症 · 小苗宝 PghdPal · R3 #64）。
  */
 import Schema from '@deepseek-ai/schemastery'
 import { readFileSync, existsSync } from 'node:fs'

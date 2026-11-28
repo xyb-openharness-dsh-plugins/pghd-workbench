@@ -27,15 +27,15 @@ const FILES = [
   'trial-match.js',
 ]
 
-const TITLE_OLD = '<title>小苗宝 PghdPal · 原发性生长激素缺乏症工作台（交互原型 v0.1）</title>'
-const TITLE_NEW = '<title>小苗宝 PghdPal · 原发性生长激素缺乏症工作台</title>\n  <meta name="robots" content="noindex,nofollow">'
+const TITLE_OLD = '<title>小苗宝 PghdPal · 原发性生长激素缺乏症家长代记工作台（交互原型 v0.1）</title>'
+const TITLE_NEW = '<title>小苗宝 PghdPal · 原发性生长激素缺乏症家长代记工作台</title>\n  <meta name="robots" content="noindex,nofollow">'
 const BAR_OLD = '    <span>交互原型 v0.1 · 全部为模拟资料 · 虚构合成示例（0 患者访谈 · 0 临床审核）</span>\n    <span>仅本页演示 · 未接入 DSH/AI</span>'
 const BAR_NEW = '    <span>开发版 · 本机 SQLite 持久化 · 虚构合成示例直到导入真实资料（0 患者访谈 · 0 临床审核）</span>\n    <span>版本 <b>__VERSION_DISPLAY__</b></span>'
 const CHIP_OLD = '<span class="ver-chip" id="ver-chip">v0.1.0</span>'
 const CHIP_NEW = '<span class="ver-chip" id="ver-chip">__VERSION_DISPLAY__</span>'
-const FOOT_OLD = '<b id="app-version">v0.1.0</b><em id="app-build">2026-11-25</em>'
+const FOOT_OLD = '<b id="app-version">v0.1.0</b><em id="app-build">2026-11-28</em>'
 const FOOT_NEW = '<b id="app-version">__VERSION_DISPLAY__</b><em id="app-build">__BUILD_DATE__</em>'
-const APPINFO_OLD = "var APP_INFO = { version: 'v0.1.0', build: '2026-11-25' }"
+const APPINFO_OLD = "var APP_INFO = { version: 'v0.1.0', build: '2026-11-28' }"
 const APPINFO_NEW = "var APP_INFO = { version: '__VERSION_DISPLAY__', build: '__BUILD_DATE__' }"
 
 const BOOT_BLOCK = `
@@ -51,16 +51,17 @@ const BOOT_BLOCK = `
       if (dead && dead.parentNode) dead.parentNode.removeChild(dead)
     }
   }
-  window.MLD_API_BASE = apiBase
+  window.PGHD_API_BASE = apiBase
   fetch(apiBase + '/api/bootstrap').then(function (r) {
     if (!r.ok) throw new Error('HTTP ' + r.status)
     return r.json()
   }).then(function (b) {
     if (!b || !Array.isArray(b.profiles) || !b.profiles.length || b.TODAY == null) throw new Error('bootstrap 形状不符')
-    window.MLD_LIVE_API = true
+    window.PGHD_LIVE_API = true
     window.DEMO_DATA.TODAY = b.TODAY
     window.DEMO_DATA.profiles = b.profiles
     if (Array.isArray(b.METRIC_DEFS) && b.METRIC_DEFS.length) window.DEMO_DATA.METRIC_DEFS = b.METRIC_DEFS
+    if (Array.isArray(b.METRIC_GROUPS) && b.METRIC_GROUPS.length) window.DEMO_DATA.METRIC_GROUPS = b.METRIC_GROUPS
     var app = window.PGHD_APP
     if (app && app.render) {
       app.state.profileId = b.profiles[0].id

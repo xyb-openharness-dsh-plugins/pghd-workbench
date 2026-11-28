@@ -1,44 +1,45 @@
-# 原发性生长激素缺乏症患者工作台
+# 小苗宝 PghdPal · 原发性生长激素缺乏症（PGHD）家长代记工作台
 
-原发性生长激素缺乏症（PGHD · 罕见病 #64）专科全流程工作台
+> 罕见病 R3 #64 · Issue #157 续建 ｜ `API_PREFIX = 'pghd'` ｜ `PLUGIN_ID = 'pghd-main'` ｜ `DB_FILE = 'pghd_workbench.sqlite'`
 
-这是接入骨架，尚未实现真实业务。初始化后先将 [项目设计提示词](docs/DESIGN-PROMPT.md) 交给当前Agent；它应展示实际路径并以已有用户/场景/流程素材对齐设计者、研究与取舍原则。癌种项目另有 [完整专用提示词](prompts/NEW-CANCER-WORKBENCH.md)。需求见 [BRIEF](docs/BRIEF.md)，规格见 [SPEC](docs/SPEC.md)，任务见 [TASKS](docs/TASKS.md)；先读 [AGENTS](AGENTS.md)。CLI输出交接与首问，实际对话由Agent接续。
+面向原发性生长激素缺乏症（Primary Growth Hormone Deficiency，PGHD；罕见病目录 R3 #64）患儿家长的本机优先个人健康工作台。坚持**家长代记视角**与**只记录事实、不替代医生判断**的三层信息边界，覆盖：
+- **`GH1` / `GHRHR` / `PROP1` / `POU1F1` 基因与垂体 MRI 档案**：原样抄录基因检测报告位点、遗传方式及垂体 MRI 影像所见（垂体前叶高度、垂体柄阻断综合征 PSIS 等）；
+- **双药物 GH 激发试验峰值 `<10 μg/L` 基线**：结构化归档两种不同作用机制激发药物的采血时间点与 GH 峰值；
+- **rhGH 每日 / PEG-rhGH 每周皮下注射轮换与漏针**：照处方抄录剂量，逐日/逐周打卡注射部位轮换（脐周四象限/大腿/上臂/臀部）、漏针天数与局部脂肪萎缩/硬结观察；
+- **年化生长速率 GV（cm/year）与身高 SDS**：区分 2 岁前卧位身长与 2 岁后站位身高，追踪 Height SDS 与追赶生长速率；
+- **血清 IGF-1 SDS 与 IGFBP-3 安全靶窗**：动态监测 `IGF-1 SDS`（安全靶窗 `0 ~ +2.0 SD`），超靶窗自动标记提示复诊由内分泌医生评估；
+- **左手腕骨龄（BA-CA）与甲状腺/皮质醇/血糖联合随访**：同步追踪 `BA - CA`、FT4/TSH、晨 8:00 皮质醇、空腹血糖/HbA1c，警惕股骨头骨骺滑脱（SCFE）与中枢性多轴功能减退。
+
+## 原型与生产架构
+
+- **HTML 交互原型（G1/G2 遗产保留）**：`prototypes/v0.1/` 保留风格令牌与疾病概要四段同源模块规范（`docs/36-DISEASE-PRIMER.md`）。
+- **生产工作台规格（M1–M7）**：见 [医学与工程规格 G1-SPEC.md](docs/G1-SPEC.md)、[开发规划 DEV-PLAN.md](docs/DEV-PLAN.md)、[需求 BRIEF.md](docs/BRIEF.md)、[规格 SPEC.md](docs/SPEC.md) 与 [数据契约 SCHEMA.md](docs/SCHEMA.md)；先读 [AGENTS.md](AGENTS.md)。
+- **核心数据规模**：25 张 SQLite 表（0 主观判断列）、9 大指标分组共 24 项指标（含 `INJECTION_SITE_LIPOATROPHY_GRADE`、`BONE_AGE_MATURATION_GRADE`、`PITUITARY_AXIS_SCREEN_GRADE` 3 项离散散点 `chartMode: 'dots'`），内置双患儿家长代记 Demo 画像：**林小苗**（6 岁 2 个月 · `GH1` · 每日 rhGH 水剂）与 **张小树**（9 岁 8 个月 · `PROP1`/PSIS · 每周 PEG-rhGH + 多轴替代）。
 
 ## 开发顺序
 
-先共创SPEC和候选数据关系，再交付HTML交互工作台；由用户确认对应版本/模块后，复核SCHEMA/API并实现生产功能。确认记录见docs/PROTOTYPE-REVIEW.md；模型不依赖前端Tab/流程。模板骨架不是业务已确认。
+先共创 SPEC 和候选数据关系，再交付 HTML 交互工作台；由用户确认对应版本/模块后，复核 SCHEMA/API 并实现生产功能。确认记录见 `docs/PROTOTYPE-REVIEW.md`；模型不依赖前端 Tab/流程。
 
 ## 当前能力
 
-- 一个 DSH 工作台注册、认证的健康接口、版本展示与标准/大字切换。
-- 已明确选择布局：business-first。business-first 使用 customFrame；模板不创建会话或复制聊天。需要 AI 协助时按官方合同接入原生 conversation 和会话管理。
-- 无业务数据库、无演示患者、无真实密钥；所有业务页按确认 spec 逐项实现。
+- 完整的 DSH 工作台注册（`pghd-main`）、`/pghd` 与 `/api/pghd/*` 业务路由、标准/大字与三套主题切换。
+- 已明确选择布局：`business-first`（使用 `customFrame`）。需要 AI 协助时按官方合同接入原生 `conversation` 和会话管理。
+- 25 张 SQLite 表（0 主观判断列）、9 组 24 项指标卡与一图秀多指标时间轴、双患儿家长代记 Demo 画像及临床试验粗筛。
 
 ## 开发与本地验收
 
-需要 Node.js 22+、Git、包管理器和可用 DSH Desktop；采用 SQLite 时另核验 node:sqlite 版本条件。宿主 peers 的范围仅是模板基线，请与目标 Desktop 实际依赖核对。
+需要 Node.js 22+、Git、包管理器和可用 DSH Desktop；采用 SQLite 时另核验 `node:sqlite` 版本条件。
 
 ```bash
 npm install
+npm test
 npm run check
 npm run pack:check
 npm pack
 ```
 
-`npm run check` 只保证"能装"（语法 + 装包合同），第一天就该是绿的。`npm run audit` 管"还是不是家族里的一员"：版本三处一致、`lib/layout.js` 面板参数单一来源、检查链完整、文档与密钥卫生，**只看代码与文件，不看文档自述**。新项目刚生成时 audit 必然有 fail，那是待办清单；交付/发布前必须清零，存在 fail 不得发布（`npm run release:check` 一次跑完两者）。
-
-跑的时间点：**每次改完**跑 `check`；**G2 原型确认后、写业务代码前**先跑一次 `audit`（这时缺的多是 `lib/layout.js`、`VERSION` 这类结构，越早补越便宜）；**交付/装机前**必须跑 `release:check`；**发布或投稿前**把 `npm run audit --json` 的 `xx/xx 通过 · N 失败 · M 待人工` 抄进 `docs/RELEASE.md` 的「家族一致性」一行。`✗` 是结构缺口（补齐，或在 `docs/DEV-REQUIREMENTS-<日期>.md` 写明偏离理由并由用户确认），`!` 是需人工判断的项（逐条给「已人工确认 / 确实没有」）。
-
-`npm install` 可能按 npm 策略解析 peer；勿为消警告重复打包宿主 runtime。客户端本身是单文件；引入 TS/组件库后需添加构建步骤并保留单文件导出。
-
-本地安装入口以当前 Desktop/CLI 帮助为准。安装后按 [docs/06-VALIDATION-AND-RELEASE.md](docs/06-VALIDATION-AND-RELEASE.md) 与官方自测完成真实 UI 验收，并填写 [docs/ACCEPTANCE.md](docs/ACCEPTANCE.md)。静态检查不代表已加载。
-
-Logo 来源与使用限制见 assets/README.md。许可证、作者、仓库/发布策略由本项目维护者确认后填写；模板默认为 private/UNLICENSED。
+`npm run check` 首两项为 `node scripts/check-frontend-syntax.mjs . && node scripts/check-css-classes.mjs .`（前端语法与未定义 CSS 类双门禁）。交付/装机前必须通过 `npm test`（16/16）、`npm run check`（25/25）及 `npm run release:check`，并完成实渲截图视觉审阅。
 
 感谢小x宝社区、DataElement 社区，以及 sam / hhx / 繁华的 ❤️ 贡献。
 
-初始化来源记录见 `.dsh-wb-starter.json`。更新社区脚手架不会覆盖本项目；需要升级时先用相同确认配置在临时目录生成，再审阅差异。CLI 用法见 [docs/CLI-GIT.md](docs/CLI-GIT.md)。
-
-## HTML先行与数据演进
-
-业务开发前先交付HTML交互工作台原型、实际预览并由用户确认版本/hash和范围。数据设计先区分领域事实、流程状态和页面读模型，走查前端/流程变化、兼容与迁移；原型对象不直接作为表。见[规范](docs/14-HTML-AND-DATA-CONTRACT.md)。
+初始化来源记录见 `.dsh-wb-starter.json`。CLI 用法见 [docs/CLI-GIT.md](docs/CLI-GIT.md)。

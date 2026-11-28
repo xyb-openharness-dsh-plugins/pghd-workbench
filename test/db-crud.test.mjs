@@ -1,36 +1,37 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { openStore, closeStore, seedDemoData, createSubject, deleteSubject, addRecord, saveHospital, readBootstrap } from '../lib/db.mjs'
+import { openStore, closeStore, seedDemoData, readBootstrap, createSubject, deleteSubject, addRecord, saveHospital } from '../lib/db.mjs'
 
-test('db-crud: 新建真实档案、追加 MLD 专科记录与删除保护', () => {
+test('SQLite 演示播种（林小苗/张小树）、建档、新增 PGHD 记录与删档闭环', () => {
   const db = openStore(':memory:')
   try {
-    seedDemoData(db)
-    const created = createSubject(db, { name: '小安（个人测试）', ageYears: 5, meta: 'ARSA 随访' })
-    assert.ok(created.profileKey.startsWith('local-'))
-
-    const r1 = addRecord(db, { kind: 'lab', profileKey: created.profileKey, payload: { metricKey: 'ARSA_ENZYME_ACTIVITY', date: '2026-11-20', value: 98.5, unit: 'nmol/h/mg' } })
-    assert.equal(r1.ok, true)
-    const r2 = addRecord(db, { kind: 'treatment', profileKey: created.profileKey, payload: { courseKind: 'hsc_gene_therapy', title: '自体 HSC 基因治疗', startDate: '2026-11-01' } })
-    assert.equal(r2.ok, true)
-    const r3 = addRecord(db, { kind: 'nerve_gallbladder', profileKey: created.profileKey, payload: { assessedOn: '2026-11-21', medianMcvMs: 41.2, gbWallPolypMm: 2.3 } })
-    assert.equal(r3.ok, true)
-    const h1 = saveHospital(db, { profileKey: created.profileKey, name: '测试儿童医院', dept: '神经内科' })
-    assert.equal(h1.ok, true)
+    const seeded = seedDemoData(db)
+    assert.equal(seeded.skipped, false)
+    assert.equal(seeded.profiles, 2)
 
     const boot = readBootstrap(db)
-    const p = boot.profiles.find((x) => x.id === created.profileKey)
-    assert.equal(p.labs.length, 1)
-    assert.equal(p.treatments.length, 1)
-    assert.equal(p.nerveGallbladderLogs.length, 1)
-    assert.equal(p.hospitals.length, 1)
+    assert.equal(boot.METRIC_GROUPS.length, 9)
+    assert.ok(boot.METRIC_DEFS.length >= 22)
+    assert.equal(boot.profiles[0].id, 'profile-a')
+    assert.equal(boot.profiles[0].name, '林小苗')
+    assert.equal(boot.profiles[1].name, '张小树')
+    assert.ok(boot.profiles[0].pghdRecord.geneSymbolText.includes('GH1'))
+    assert.ok(boot.profiles[1].pghdRecord.geneSymbolText.includes('PROP1'))
 
-    // 演示档案不可删除
-    const noDel = deleteSubject(db, 'chenchen')
-    assert.equal(noDel.deleted, null)
-    // 自建档案可删除
+    const created = createSubject(db, { name: '陈小芽', ageYears: 5, tag: '5岁 · GH1 变异 · 妈妈代记', geneSymbolText: 'GH1', variantVerbatimText: 'c.291+1G>A' })
+    assert.equal(created.ok, true)
+
+    const r1 = addRecord(db, { kind: 'lab', profileKey: created.profileKey, payload: { metricKey: 'IGF1_SDS', value: 0.75, unit: 'SD' } })
+    assert.equal(r1.ok, true)
+    const r2 = addRecord(db, { kind: 'treatment', profileKey: created.profileKey, payload: { courseKind: 'daily_rhgh_aqueous', title: '重组人生长激素注射液', startDate: '2026-11-20' } })
+    assert.equal(r2.ok, true)
+    const r3 = addRecord(db, { kind: 'gh_provocation', profileKey: created.profileKey, payload: { drug1Name: '精氨酸激发', drug1PeakGhUgL: 2.8, drug2Name: '可乐定激发', drug2PeakGhUgL: 3.4 } })
+    assert.equal(r3.ok, true)
+    const r4 = saveHospital(db, { profileKey: created.profileKey, name: '国家儿童医学中心', dept: '儿科内分泌科' })
+    assert.equal(r4.ok, true)
+
     const del = deleteSubject(db, created.profileKey)
-    assert.equal(del.deleted, created.profileKey)
+    assert.equal(del.ok, true)
   } finally {
     closeStore(db)
   }

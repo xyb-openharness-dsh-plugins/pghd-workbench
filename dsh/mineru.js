@@ -1,6 +1,6 @@
 /**
- * MinerU 六部件（18 号 v2 · 原发性生长激素缺乏症小苗宝 PghdPal 版）：
- * 导入 → 队列 → 解析 → 候选（in_use=0）→ 人工核对入库 → 重复冲突分流。
+ * MinerU 六部件（原发性生长激素缺乏症 · 小苗宝 PghdPal 版）：
+ * 导入 → 队列 → 解析 → 候选（in_use=0）→ 家长核对入库 → 重复冲突分流。
  * Token 解析严格遵守「密钥文件先于环境变量」优先级；不落数据库、不进日志。
  */
 import { readFileSync as readFileSyncFn, writeFileSync as writeFileSyncFn, mkdirSync, chmodSync } from 'node:fs'
@@ -75,17 +75,33 @@ export function parseJob(job, { token } = {}) {
   return { ...job, status: job.status === 'ready' || token ? 'parsing' : job.status }
 }
 
-const NUM = /^[<>≥≤]?\s*\d+(?:\.\d+)?$/
+const NUM = /^[<>≥≤+-]?\s*\d+(?:\.\d+)?$/
 
 export const METRIC_DICT = [
-  { code: 'ARSA_ENZYME_ACTIVITY', names: ['白细胞ARSA酶活性', 'ARSA酶活性', '芳基硫酸酯酶A', 'ARSA_ENZYME_ACTIVITY'] },
-  { code: 'URINE_SULFATIDE_RATIO', names: ['尿硫苷脂比值', '尿硫苷脂', '尿硫脑苷脂', 'URINE_SULFATIDE_RATIO'] },
-  { code: 'MRI_LOES_SCORE', names: ['头颅MRI Loes评分', 'Loes评分', 'MRI Loes', 'MRI_LOES_SCORE'] },
-  { code: 'GMFC_MLD_LEVEL', names: ['GMFC-MLD分级', 'GMFC-MLD', '粗大运动分级', 'GMFC_MLD_LEVEL'] },
-  { code: 'MEDIAN_MCV_MS', names: ['正中神经MCV', '正中神经传导速度', '正中神经运动传导', 'MEDIAN_MCV_MS'] },
-  { code: 'GB_WALL_POLYP_MM', names: ['胆囊息肉最大径', '胆囊壁厚度', '胆囊息肉', 'GB_WALL_POLYP_MM'] },
-  { code: 'DONOR_CHIMERISM_VCN', names: ['供者嵌合率', '嵌合率', '载体拷贝数指标', 'DONOR_CHIMERISM_VCN'] },
-  { code: 'SPASTICITY_DYSPHAGIA_GRADE', names: ['痉挛与吞咽困扰自评', '痉挛吞咽自评', 'SPASTICITY_DYSPHAGIA_GRADE'] },
+  { code: 'HEIGHT_CM', names: ['站位身高', '卧位身长', '身高', '身长', 'HEIGHT_CM'] },
+  { code: 'WEIGHT_KG', names: ['体重', 'WEIGHT_KG'] },
+  { code: 'HEIGHT_SDS', names: ['身高年龄别SDS', '身高SDS', '身高标准差积分', 'Height SDS', 'HEIGHT_SDS'] },
+  { code: 'GROWTH_VELOCITY_CM_YR', names: ['年化生长速率', '生长速率', '年生长速率', 'GV', 'GROWTH_VELOCITY_CM_YR'] },
+  { code: 'IGF1_NG_ML', names: ['血清胰岛素样生长因子-1', '胰岛素样生长因子-1', '血清IGF-1', 'IGF-1', 'IGF1_NG_ML'] },
+  { code: 'IGF1_SDS', names: ['IGF-1 SDS', 'IGF1 SDS', 'IGF-1标准差积分', 'IGF1_SDS'] },
+  { code: 'IGFBP3_UG_ML', names: ['胰岛素样生长因子结合蛋白-3', '血清IGFBP-3', 'IGFBP-3', 'IGFBP3_UG_ML'] },
+  { code: 'GH_PEAK_DRUG1', names: ['第一激发药物GH峰值', '精氨酸激发GH峰值', 'GH激发峰值1', 'GH_PEAK_DRUG1'] },
+  { code: 'GH_PEAK_DRUG2', names: ['第二激发药物GH峰值', '可乐定激发GH峰值', '胰岛素激发GH峰值', 'GH激发峰值2', 'GH_PEAK_DRUG2'] },
+  { code: 'RHGH_ADHERENCE_PCT', names: ['生长激素注射依从率', 'rhGH依从率', '注射依从率', 'RHGH_ADHERENCE_PCT'] },
+  { code: 'MISSED_DOSE_DAYS', names: ['近30天漏针天数', '漏针天数', 'MISSED_DOSE_DAYS'] },
+  { code: 'INJECTION_SITE_LIPOATROPHY_GRADE', names: ['注射部位脂肪萎缩与硬结分级', '注射部位分级', '脂肪萎缩分级', 'INJECTION_SITE_LIPOATROPHY_GRADE'] },
+  { code: 'BONE_AGE_YEARS', names: ['左手腕骨龄', '骨龄', 'BA', 'BONE_AGE_YEARS'] },
+  { code: 'BA_MINUS_CA_YEARS', names: ['骨龄与生活年龄差值', '骨龄差值', 'BA-CA', 'BA_MINUS_CA_YEARS'] },
+  { code: 'BONE_AGE_MATURATION_GRADE', names: ['骨龄追赶与骨骺警示分级', '骨龄骨骺分级', 'BONE_AGE_MATURATION_GRADE'] },
+  { code: 'FT4_PMOL_L', names: ['血清游离甲状腺素', '游离甲状腺素', 'FT4', 'FT4_PMOL_L'] },
+  { code: 'TSH_MIU_L', names: ['血清促甲状腺激素', '促甲状腺激素', 'TSH', 'TSH_MIU_L'] },
+  { code: 'MORNING_CORTISOL_NMOL_L', names: ['晨8:00血清皮质醇', '晨皮质醇', '血清皮质醇', '皮质醇', 'MORNING_CORTISOL_NMOL_L'] },
+  { code: 'PITUITARY_AXIS_SCREEN_GRADE', names: ['垂体多轴联合随访警示分级', '垂体轴筛查分级', 'PITUITARY_AXIS_SCREEN_GRADE'] },
+  { code: 'FASTING_GLUCOSE_MMOL_L', names: ['空腹血糖', 'FPG', 'FASTING_GLUCOSE_MMOL_L'] },
+  { code: 'HBA1C_PCT', names: ['糖化血红蛋白', 'HbA1c', 'HBA1C_PCT'] },
+  { code: 'BMI_SDS', names: ['体重指数年龄别SDS', 'BMI SDS', 'BMI_SDS'] },
+  { code: 'CHILD_SLEEP_HOURS', names: ['患儿夜间连续睡眠时长', '患儿夜间睡眠', '夜间睡眠时长', 'CHILD_SLEEP_HOURS'] },
+  { code: 'PARENT_CARE_BURDEN_SCORE', names: ['家长每日照护负荷记录', '照护负荷评分', 'PARENT_CARE_BURDEN_SCORE'] },
 ]
 
 export function parseLocalText(text, { dateHint } = {}) {
@@ -103,7 +119,7 @@ export function parseLocalText(text, { dateHint } = {}) {
     for (const entry of METRIC_DICT) {
       let matchedLine = false
       for (const name of entry.names) {
-        const re = new RegExp('(?:^|\\s|｜|\\|)' + name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '\\s*[:：\\s]\\s*([<>≥≤]?\\s*\\d+(?:\\.\\d+)?)\\s*([a-zA-Z/\\u4e00-\\u9fa5%·°⁹²μ]+)?', 'i')
+        const re = new RegExp('(?:^|\\s|｜|\\|)' + name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '\\s*[:：\\s]\\s*([<>≥≤+-]?\\s*\\d+(?:\\.\\d+)?)\\s*([a-zA-Z/\\u4e00-\\u9fa5%·°⁹²μ]+)?', 'i')
         const m = line.match(re)
         if (m && NUM.test(m[1])) {
           out.push({

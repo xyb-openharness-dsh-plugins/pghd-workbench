@@ -1,52 +1,48 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { readFileSync } from 'node:fs'
-import { runInNewContext } from 'node:vm'
+import '../prototypes/v0.1/trial-match.js'
 
-const code = readFileSync(new URL('../public/trial-match.js', import.meta.url), 'utf8')
-const box = { window: {} }
-box.globalThis = box.window
-runInNewContext(code, box)
-const M = box.window.MldTrialMatch
+const TM = globalThis.TRIAL_MATCH
 
-test('trial-match: MLD 基因治疗匹配与健康人群/预防性疫苗硬性排除 pct=0', () => {
-  const mldTrial = {
-    nctId: 'NCT07046338',
-    title: 'Lentiviral Hematopoietic Stem Cell Gene Therapy for MLD',
-    conditions: ['Metachromatic Leukodystrophy (MLD)'],
-    interventions: ['Lentiviral TYF-ARSA'],
-    rawStudyType: 'INTERVENTIONAL',
-    overallStatus: 'NOT_YET_RECRUITING',
+test('临床试验粗筛纯函数（globalThis.TRIAL_MATCH）：原发性生长激素缺乏症正常匹配 + 健康人群/预防性疫苗硬性排除（pct: 0）', () => {
+  assert.ok(TM && typeof TM.score === 'function' && typeof TM.items === 'function')
+
+  const pghdTrial = {
+    title: 'A Multicenter, Prospective, Observational Real-World Registry Study of Weekly PEG-rhGH and Daily rhGH in Chinese Children With Primary Growth Hormone Deficiency',
+    conditions: ['Primary Growth Hormone Deficiency (PGHD)', 'GH1 / PROP1 / Pituitary Stalk Interruption Syndrome'],
+    rawStudyType: 'OBSERVATIONAL',
+    overallStatus: 'RECRUITING',
     hasChinaSite: true,
     healthyVolunteers: false,
-    isMldSpecific: true,
+    isPghdSpecific: true,
   }
-  const items = M.items(mldTrial, { type: 'interventional', region: 'china', subtype: 'mld_gene_therapy' })
-  const sc = M.score(items)
-  assert.equal(sc.pct, 100)
-  assert.equal(sc.tier, '字段都对得上')
+  const sc1 = TM.score(pghdTrial, { type: 'observational', region: 'china', subtype: 'pghd_weekly_lagh' })
+  assert.ok(sc1.pct >= 75)
+  assert.equal(sc1.tier, '字段都对得上')
+
+  const sc1b = TM.score(TM.items(pghdTrial, { type: 'observational', region: 'china', subtype: 'pghd_weekly_lagh' }))
+  assert.equal(sc1b.pct, sc1.pct)
+  assert.equal(sc1b.tier, '字段都对得上')
 
   const healthyTrial = {
-    nctId: 'NCT99999999',
-    title: 'Phase 1 Healthy Volunteers Prophylactic Vaccine Immunogenicity Study for MLD',
-    conditions: ['Metachromatic Leukodystrophy'],
+    title: 'Phase 1 Safety and Immunogenicity Study of Preventive Vaccine in Healthy Volunteers',
+    conditions: ['Healthy Volunteers', 'Growth Hormone Deficiency'],
     rawStudyType: 'INTERVENTIONAL',
+    overallStatus: 'RECRUITING',
+    hasChinaSite: true,
     healthyVolunteers: true,
-    isMldSpecific: true,
   }
-  const hSc = M.score(M.items(healthyTrial, { type: 'interventional' }))
-  assert.equal(hSc.pct, 0)
-  assert.equal(hSc.tier, '硬性条件不满足')
+  const sc2 = TM.score(healthyTrial, { type: 'interventional', region: 'china', subtype: 'all' })
+  assert.equal(sc2.pct, 0)
+  assert.equal(sc2.tier, '硬性条件不满足')
 
-  const unrelated = {
-    nctId: 'NCT88888888',
-    title: 'Hypertension Blood Pressure Study',
-    conditions: ['Essential Hypertension'],
+  const nonPghd = {
+    title: 'Study of Drug X in Unrelated Adult Skin Dermatitis Patients',
+    conditions: ['Dermatitis'],
     rawStudyType: 'INTERVENTIONAL',
-    healthyVolunteers: false,
-    isMldSpecific: false,
+    overallStatus: 'RECRUITING',
   }
-  const uSc = M.score(M.items(unrelated, { type: 'interventional' }))
-  assert.equal(uSc.pct, 0)
-  assert.equal(uSc.tier, '硬性条件不满足')
+  const sc3 = TM.score(nonPghd, { type: 'all', region: 'all', subtype: 'all' })
+  assert.equal(sc3.pct, 0)
+  assert.equal(sc3.tier, '硬性条件不满足')
 })

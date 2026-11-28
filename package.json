@@ -1,7 +1,7 @@
 {
   "name": "@xyb-community/pghd-workbench",
   "version": "0.1.0",
-  "description": "面向原发性生长激素缺乏症（MLD · 小苗宝 PghdPal · 罕见病 #49）患者与照护者的本机优先工作台：ARSA/PSAP 基因型与酶活性/尿硫苷脂原话、头颅 MRI Loes 评分与 GMFC-MLD 运动分级、正中神经传导速度/胆囊息肉/嵌合率与痉挛吞咽自评 4 组 8 项指标与一图秀、自体 HSC 基因治疗/Allo-HSCT 历程与误吸防痉挛专护",
+  "description": "面向原发性生长激素缺乏症（PGHD · 小苗宝 PghdPal · 罕见病 R3 #64）患儿家长（代记主体）与儿科内分泌/罕见病随访团队的本机优先工作台：GH1/GHRHR/PROP1/POU1F1 基因与垂体 MRI 原话照录、双药物 GH 激发试验峰值 <10 μg/L 基线、每日 rhGH/每周 PEG-rhGH 皮下注射轮换与漏针、年化生长速率 GV 与身高 SDS、血清 IGF-1 SDS 与 IGFBP-3 安全靶窗、左手腕骨龄 BA-CA 与甲状腺/皮质醇/血糖联合随访及临床研究粗筛",
   "private": true,
   "type": "module",
   "main": "./dsh/index.js",

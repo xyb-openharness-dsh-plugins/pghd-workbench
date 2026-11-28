@@ -45,7 +45,7 @@ export function injectTokens(text, { apiBase = '', version = '', displayVersion 
     .replace(/__BUILD_DATE__/g, buildDate)
 }
 
-const UI_MOUNTS = ['/pghd', '/api/pghd', '/api/pghd/ui', '/mld/ui']
+const UI_MOUNTS = ['/pghd', '/api/pghd', '/api/pghd/ui', '/pghd/ui']
 const SORTED_UI_MOUNTS = [...UI_MOUNTS].sort((a, b) => b.length - a.length)
 
 function stripMount(pathname) {

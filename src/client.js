@@ -1,9 +1,9 @@
 /**
- * DSH Desktop 客户端外壳（小苗宝 PghdPal · 原发性生长激素缺乏症工作台）。
+ * DSH Desktop 客户端外壳（小苗宝 PghdPal · 原发性生长激素缺乏症家长代记工作台 · R3 #64）。
  * 业务界面由 public/ 同源提供并载入 iframe；右侧承接 DSH 原生 AI 会话面板（customFrame: true），
  * 草稿只填入不自动发送，私密记录在业务侧三出口过滤。
  */
-export const UI_ENTRY = '/mld/'
+export const UI_ENTRY = '/pghd/'
 export const HEALTH_URL = '/api/pghd/api/health'
 export const DATA_ROOT_URL = '/api/pghd/api/root'
 
@@ -12,13 +12,13 @@ const FORBIDDEN_DIR = /((Desktop|桌面)$|(Downloads?|下载(夹)?)$|^(\/tmp|\/p
 const isForbiddenDir = (dir) => HOME_EXACT.test(dir) || FORBIDDEN_DIR.test(dir)
 
 export const META = {
-  title: '小苗宝 PghdPal · 原发性生长激素缺乏症工作台',
-  panelTitle: '小苗宝 PghdPal · 原发性生长激素缺乏症工作台',
-  icon: '髓',
+  title: '小苗宝 PghdPal · 原发性生长激素缺乏症家长代记工作台',
+  panelTitle: '小苗宝 PghdPal · 原发性生长激素缺乏症家长代记工作台',
+  icon: '苗',
   repository: 'https://github.com/xyb-openharness-dsh-plugins/pghd-workbench',
-  description: '原发性生长激素缺乏症（MLD · 小苗宝 PghdPal · 罕见病 #49）患者与照护者的本机优先工作台：ARSA/PSAP 基因型与酶活性/尿硫苷脂原话、头颅 MRI Loes 评分与 GMFC-MLD 运动分级、正中神经 MCV/胆囊息肉/嵌合率与痉挛吞咽自评 4 组 8 项指标与一图秀、自体 HSC 基因治疗/Allo-HSCT 历程与防误吸解痉专护。',
-  audience: '原发性生长激素缺乏症（晚发婴儿型、青少年型、成人型）患儿家长、成人型患者本人及授权照护者，覆盖基因酶学确诊到基因治疗/移植长期随访',
-  requirements: '本机数据整理；仅回顾不解读，不做诊断、不分期推算、不推荐用药。',
+  description: '面向原发性生长激素缺乏症（Primary Growth Hormone Deficiency，PGHD · 罕见病 R3 #64 · 小苗宝 PghdPal）患儿家长（代记主体）与儿科内分泌/罕见病随访团队的本机优先工作台：GH1/GHRHR/PROP1/POU1F1 基因与垂体 MRI 原话照录、双药物 GH 激发试验峰值 <10 μg/L 基线、每日 rhGH/每周 PEG-rhGH 皮下注射轮换与漏针、年化生长速率 GV 与身高 SDS、血清 IGF-1 SDS 与 IGFBP-3 安全靶窗、左手腕骨龄 BA-CA 与甲状腺/皮质醇/血糖联合随访及临床研究粗筛。',
+  audience: '原发性生长激素缺乏症（PGHD）患儿家长（代记主体）及儿科内分泌/遗传/罕见病随访团队',
+  requirements: '本机数据整理；仅并列呈现家长代记注射轮换、生长测量与化验事实，不做诊断、不替代激发试验确诊、不给 rhGH 加减量或补打建议。',
   author: '小苗宝社区贡献者',
 }
 
@@ -35,8 +35,8 @@ const AGENT_MAX = Number(AGENT.max)
 const AGENT_STEP = Number(AGENT.step || 0.02)
 const NARROW_BELOW = 760
 const DRAWER_MAX = 520
-const WIDTH_KEY = 'mld.agent-pane.v1'
-const DRAFT_KEY = 'mld.agent-drafts.v1'
+const WIDTH_KEY = 'pghd.agent-pane.v1'
+const DRAFT_KEY = 'pghd.agent-drafts.v1'
 
 const clampWidth = (value) => {
   const n = Number(value)
@@ -56,7 +56,6 @@ function saveWidth(width) {
   try { localStorage.setItem(WIDTH_KEY, JSON.stringify({ width: round4(width) })) } catch {}
 }
 
-/* 温润青金石 / 深海松柏主色 */
 const SPLITTER_BRAND = '#2b6e46'
 const rootStyle = {
   display: 'flex', flexDirection: 'column', flex: 1, minHeight: 0, minWidth: 0,
@@ -89,8 +88,8 @@ const splitterStyle = {
   zIndex: 2, background: '#d0e0e7', cursor: 'col-resize', touchAction: 'none',
   transition: 'background .15s ease, box-shadow .15s ease',
 }
-const splitterHoverStyle = { ...splitterStyle, background: SPLITTER_BRAND, boxShadow: '0 0 6px rgba(30, 86, 110, 0.5)' }
-const splitterDragStyle = { ...splitterHoverStyle, boxShadow: '0 0 10px rgba(30, 86, 110, 0.8)' }
+const splitterHoverStyle = { ...splitterStyle, background: SPLITTER_BRAND, boxShadow: '0 0 6px rgba(43, 110, 70, 0.5)' }
+const splitterDragStyle = { ...splitterHoverStyle, boxShadow: '0 0 10px rgba(43, 110, 70, 0.8)' }
 const splitterHitStyle = { position: 'absolute', top: 0, bottom: 0, left: -5, width: 11, background: 'transparent', cursor: 'col-resize' }
 const splitterGripStyle = {
   position: 'absolute', top: '50%', left: '50%', transform: 'translate(-50%, -50%)',
@@ -109,7 +108,7 @@ const loadingStyle = { position: 'absolute', inset: '38px 0 0', display: 'grid',
 export function buildPanel(React, layout, host) {
   const h = React.createElement
   const { useState, useEffect, useRef } = React
-  const service = host?.desktopWorkbenches?.service || host?.desktopWorkbenches
+  const service = host?.desktopWorkbenches
 
   function currentSession() {
     if (typeof service?.currentSession === 'function') return service.currentSession() || null
@@ -163,9 +162,9 @@ export function buildPanel(React, layout, host) {
 
   function onboardingPrompt() {
     return [
-      '你正在协助我使用「小苗宝 PghdPal · 原发性生长激素缺乏症工作台」。它只整理本机公开记录，不做诊断、不分期推算、不推荐用药。',
-      '里面是我自己记录的 ARSA/PSAP 基因型与酶活性/尿硫苷脂原话、头颅 MRI Loes 评分与 GMFC-MLD 粗大运动分级、正中神经 MCV/胆囊息肉径/供者嵌合率与痉挛吞咽自评 4 组 8 项指标、基因治疗或移植历程及复诊问题清单。',
-      '请帮我把公开记录整理成复诊沟通用语；没有记录的内容请写“没有”，严禁推测或复述私密记录。',
+      '你正在协助我使用「小苗宝 PghdPal · 原发性生长激素缺乏症家长代记工作台」。它只整理本机公开记录，不做诊断、不替代双药激发试验确诊、不给 rhGH/PEG-rhGH 用药加减量或漏针补打建议。',
+      '里面是家长代记的 GH1/GHRHR/PROP1/POU1F1 基因与垂体 MRI 原话、双药物 GH 激发试验峰值基线（<10 μg/L）、每日 rhGH / 每周 PEG-rhGH 皮下注射部位轮换与漏针记录、身高 SDS 与年化生长速率 GV、血清 IGF-1 SDS 与 IGFBP-3 安全靶窗、左手腕骨龄（BA-CA）与甲状腺/皮质醇/空腹血糖多轴随访及复诊待问清单。',
+      '请帮我把公开记录整理成儿科内分泌或罕见病多学科门诊复诊沟通用语；没有记录的内容请写“没有”，严禁推测最终成年身高或复述私密记录。',
     ].join('\n')
   }
 

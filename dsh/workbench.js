@@ -1,10 +1,10 @@
 /**
- * 领域服务：把「安全数据根 → SQLite 持久化 → 演示播种 → 读模型 → MinerU 闭环 → 临床试验查询」封装在一个可测对象里。
+ * 领域服务（小苗宝 PghdPal · 罕见病 R3 #64 原发性生长激素缺乏症家长代记工作台）：
+ * 把「安全数据根 → SQLite 持久化 → 演示播种 → 读模型 → MinerU 闭环 → 临床试验查询」封装在一个可测对象里。
  */
 import { join, dirname } from 'node:path'
 import { existsSync, readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
-import { DatabaseSync } from 'node:sqlite'
 import {
   openStore, closeStore, migrate, seedDemoData, hasDemoData,
   readBootstrap, bootstrapForExit, readDerivedStatus,
@@ -161,7 +161,7 @@ export class Workbench {
     const cands = extractObservationCandidates(source, dateHint ?? null)
     const stored = this.mineruStoreCandidates(batchRowId, cands, 'local:' + String(name || ''))
     this.db.prepare("UPDATE import_batches SET status = ? WHERE id = ? AND status = 'pending'").run(stored.length ? 'partial' : 'failed', batchRowId)
-    return { ok: true, candidates: stored, note: stored.length ? '本机抽取完成：候选进入待核对队列（in_use=0）' : '本机抽取 0 条（未检出 MLD 8 项核心指标）' }
+    return { ok: true, candidates: stored, note: stored.length ? '本机抽取完成：候选进入待核对队列（in_use=0）' : '本机抽取 0 条（未检出原发性生长激素缺乏症核心随访指标）' }
   }
 
   async mineruCloudExtract({ batchRowId, profileKey, name, bytesB64, dateHint } = {}) {
@@ -229,7 +229,7 @@ export class Workbench {
           value: payload.valueNum,
           unit: payload.unitRaw ?? null,
           method: '文档解析（' + String(payload.channel || 'local') + '）',
-          org: '自录（解析候选核对）',
+          org: '家长代记（解析候选核对）',
         },
       })
       if (rec?.ok) {
@@ -254,7 +254,7 @@ export class Workbench {
       profiles: Number(this.db.prepare('SELECT COUNT(*) c FROM subjects').get().c),
       metrics: Number(this.db.prepare('SELECT COUNT(*) c FROM metric_defs').get().c),
       labs: Number(this.db.prepare('SELECT COUNT(*) c FROM lab_results').get().c),
-      genetics: Number(this.db.prepare('SELECT COUNT(*) c FROM mld_genetics').get().c),
+      genetics: Number(this.db.prepare('SELECT COUNT(*) c FROM pghd_genetic_mri_profiles').get().c),
       hasDemo: hasDemoData(this.db),
     }
   }
@@ -298,68 +298,6 @@ export class Workbench {
   }
 
   trialMatch(keyword) {
-    const sqliteCandidates = [
-      join(HERE, '..', 'research', 'mld', 'trials.sqlite'),
-      join(this.root, 'research', 'mld', 'trials.sqlite'),
-    ]
-    const dbPath = sqliteCandidates.find((c) => existsSync(c))
-    if (dbPath) {
-      const rdb = new DatabaseSync(dbPath, { readOnly: true })
-      const kw = String(keyword || '').trim()
-      const total = Number(rdb.prepare('SELECT COUNT(*) AS n FROM trials').get().n)
-      const sql = kw
-        ? `SELECT * FROM trials
-           WHERE title LIKE ? OR conditions LIKE ? OR interventions LIKE ? OR countries LIKE ? OR record_id LIKE ?
-           ORDER BY has_china_site DESC,
-                    (status_note = 'RECRUITING') DESC, rowid LIMIT 60`
-        : `SELECT * FROM trials
-           ORDER BY has_china_site DESC,
-                    (status_note = 'RECRUITING') DESC, rowid LIMIT 60`
-      const like = `%${kw}%`
-      const rows = kw ? rdb.prepare(sql).all(like, like, like, like, like) : rdb.prepare(sql).all()
-      const parseJson = (s, fallback) => { try { return s ? JSON.parse(s) : fallback } catch { return fallback } }
-      const records = rows.map((r) => {
-        const rawPhases = parseJson(r.phases, [])
-        const rawInterv = parseJson(r.interventions, [])
-        const countries = parseJson(r.countries, [])
-        const eligText = String(r.eligibility_criteria || '')
-        const interventions = Array.isArray(rawInterv)
-          ? rawInterv.map((x) => (typeof x === 'string' ? x : (x?.name || ''))).filter(Boolean)
-          : []
-        const nct = String(r.record_id || '').replace(/^CTGOV:/i, '')
-        const st = r.overall_status || r.status_note || 'UNKNOWN'
-        const hasChinaSite = Boolean(r.has_china_site) || (Array.isArray(countries) && countries.some((c) => /china|hong kong|taiwan|macau|中国|香港|台湾|澳门/i.test(String(c))))
-        return {
-          recordId: `CTGOV:${nct}`,
-          nctId: nct,
-          title: r.title,
-          fullTitle: r.title,
-          studyType: r.study_type === 'INTERVENTIONAL' ? '干预性（INTERVENTIONAL）' : '观察性（OBSERVATIONAL）',
-          rawStudyType: r.study_type,
-          overallStatus: st,
-          phases: Array.isArray(rawPhases) ? rawPhases.filter((p) => p && p !== 'NA') : [],
-          conditions: parseJson(r.conditions, []),
-          interventions,
-          countries,
-          hasChinaSite,
-          healthyVolunteers: /healthy\s+(?:volunteer|subject|adult|participant)s?/i.test(eligText) && !/metachromatic|mld/i.test(String(r.title || '')),
-          isMldSpecific: /metachromatic\s+leukodystrophy|\bmld\b|arylsulfatase\s*a|\barsa\b|atidarsagene|libmeldy|lenmeldy|otl-200|saposin\s*b|异染性脑白质/i.test(`${r.title || ''} ${r.conditions || ''} ${r.interventions || ''}`),
-          sourceUrl: r.source_url,
-          statusNote: `${st}（登记状态，未核实）`,
-          snapshotDate: r.snapshot_date,
-        }
-      })
-      rdb.close()
-      return {
-        available: true,
-        snapshotDate: records[0]?.snapshotDate ?? '2026-11-25',
-        total,
-        returned: records.length,
-        records,
-        honestyNote: '登记状态一律「未核实」；是否可入组需人工核对官方登记页的入排条件；未结构化项标为待确认，快照会过期。',
-      }
-    }
-
     const jsonPath = join(HERE, '..', 'research', 'trials-snapshot.json')
     if (existsSync(jsonPath)) {
       const snap = JSON.parse(readFileSync(jsonPath, 'utf8'))
@@ -368,14 +306,14 @@ export class Workbench {
       const hits = kw ? all.filter((t) => JSON.stringify(t).toLowerCase().includes(kw)) : all
       return {
         available: true,
-        snapshotDate: snap.snapshotDate || '2026-11-25',
+        snapshotDate: snap.snapshotDate || '2026-11-28',
         total: all.length,
         returned: Math.min(60, hits.length),
         records: hits.slice(0, 60),
-        honestyNote: '登记状态一律「未核实」；以官方登记页与主诊医生核实为准。',
+        honestyNote: '登记状态一律「未核实」；是否可入组需人工核对官方登记页的入排条件；未结构化项标为待确认，快照会过期。',
       }
     }
-    return { available: false, reason: 'research/pghd 快照不可用', records: [] }
+    return { available: false, reason: 'research/trials-snapshot.json 不可用', records: [] }
   }
 }
 

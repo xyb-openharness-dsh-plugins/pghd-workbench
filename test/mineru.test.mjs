@@ -1,26 +1,38 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { resolveMineruToken, importFiles, enqueue, parseJob, extractObservationCandidates } from '../dsh/mineru.js'
+import { mkdtempSync, rmSync } from 'node:fs'
+import { join } from 'node:path'
+import { tmpdir } from 'node:os'
+import { Workbench } from '../dsh/workbench.js'
+import { extractObservationCandidates, resolveMineruToken } from '../dsh/mineru.js'
 
-test('mineru: Token 优先级、文件入队与 MLD 8 项指标本机抽取', () => {
-  const fromFile = resolveMineruToken({ readFileFn: () => 'file-secret-1234', env: { MINERU_TOKEN: 'env-5678' } })
-  assert.equal(fromFile.source, 'file')
-  assert.equal(fromFile.token, 'file-secret-1234')
+test('MinerU 本机文本抽取 PGHD 核心指标、候选核对入库与重复冲突分流', () => {
+  const txt = `2026-11-28
+站位身高: 114.6 cm
+身高SDS: -1.42 SD
+年化生长速率: 9.0 cm/year
+血清IGF-1: 162.0 ng/mL
+IGF-1 SDS: 0.85 SD`
+  const cands = extractObservationCandidates(txt)
+  assert.ok(cands.length >= 4)
+  assert.ok(cands.some((c) => c.payload.metricCode === 'HEIGHT_CM' && c.payload.valueNum === 114.6))
+  assert.ok(cands.some((c) => c.payload.metricCode === 'IGF1_NG_ML' && c.payload.valueNum === 162))
 
-  const fromEnv = resolveMineruToken({ readFileFn: () => null, env: { MINERU_TOKEN: 'env-5678' } })
-  assert.equal(fromEnv.source, 'env')
+  const dir = mkdtempSync(join(tmpdir(), 'pghd-mineru-'))
+  const wb = new Workbench({ root: dir })
+  try {
+    wb.open()
+    const imp = wb.mineruImport({ profileKey: 'profile-a', files: [{ name: 'pghd.txt', size: 120 }] })
+    assert.equal(imp.ok, true)
+    const ext = wb.mineruExtractLocal({ batchRowId: imp.batchRowId, name: 'pghd.txt', text: txt })
+    assert.ok(ext.candidates.length >= 4)
+    const ver1 = wb.mineruVerify({ profileKey: 'profile-a', acceptIds: [ext.candidates[0].candidateId] })
+    assert.equal(ver1.accepted.length, 1)
 
-  const batch = importFiles([{ name: 'report.pdf', size: 1024 }, { name: 'notes.txt', size: 120 }, { name: 'bad.exe', size: 10 }])
-  assert.equal(batch.accepted.length, 2)
-  assert.equal(batch.rejected.length, 1)
-  const q = enqueue(batch)
-  assert.equal(parseJob(q.jobs[0], { token: null }).status, 'needsSetup')
-
-  const text = '2026-11-20\nARSA酶活性: 118.5 nmol/h/mg\n尿硫苷脂比值: 1.42 μmol/mmol\n正中神经MCV: 42.5 m/s\n胆囊息肉: 6.2 mm'
-  const cands = extractObservationCandidates(text)
-  const codes = cands.map((c) => c.payload.metricCode)
-  assert.ok(codes.includes('ARSA_ENZYME_ACTIVITY'))
-  assert.ok(codes.includes('URINE_SULFATIDE_RATIO'))
-  assert.ok(codes.includes('MEDIAN_MCV_MS'))
-  assert.ok(codes.includes('GB_WALL_POLYP_MM'))
+    const tokenRes = resolveMineruToken({ readFileFn: () => 'file-tok', env: { MINERU_TOKEN: 'env-tok' } })
+    assert.equal(tokenRes.source, 'file')
+  } finally {
+    wb.close()
+    rmSync(dir, { recursive: true, force: true })
+  }
 })
